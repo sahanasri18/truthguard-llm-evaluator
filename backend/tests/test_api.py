@@ -66,3 +66,13 @@ def test_extractor_requires_verbatim_claims():
 
 def test_rule_based_fallback_keeps_nonempty_answer():
     assert split_claims_rule_based("A short note.") == ["A short note."]
+
+
+def test_numeric_conflict_is_not_marked_supported():
+    result = check_claim("The service costs $100 per month.", "The service costs $10 per month.")
+    assert result.status == "contradicted"
+
+
+def test_claim_number_without_evidence_number_is_unverified():
+    result = check_claim("The service costs $100 per month.", "The service has a monthly cost.")
+    assert result.status == "unverified"
