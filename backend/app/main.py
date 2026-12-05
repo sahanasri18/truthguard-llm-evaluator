@@ -73,6 +73,32 @@ def overlap_score(claim: str, sentence: str) -> float:
     return len(claim_terms & evidence_terms) / len(claim_terms)
 
 
+OPPOSITE_TERMS = (
+    ("increase", "decrease"), ("increased", "decreased"),
+    ("rise", "fall"), ("rises", "falls"),
+    ("higher", "lower"), ("greater", "less"),
+    ("more", "less"), ("true", "false"),
+    ("correct", "incorrect"), ("positive", "negative"),
+    ("safe", "unsafe"), ("enabled", "disabled"),
+    ("open", "closed"), ("available", "unavailable"),
+    ("present", "absent"), ("pass", "fail"),
+    ("passed", "failed"), ("before", "after"),
+    ("above", "below"), ("accept", "reject"),
+    ("approve", "deny"), ("flat", "round"),
+    ("legal", "illegal"),
+)
+
+
+def has_opposite_term(claim: str, evidence: str) -> bool:
+    claim_terms = terms(claim)
+    evidence_terms = terms(evidence)
+    return any(
+        (left in claim_terms and right in evidence_terms)
+        or (right in claim_terms and left in evidence_terms)
+        for left, right in OPPOSITE_TERMS
+    )
+
+
 def check_claim(claim: str, evidence: str) -> ClaimResult:
     """Conservative lexical baseline used when the optional AI reviewer is unavailable."""
     passages = [
@@ -93,6 +119,13 @@ def check_claim(claim: str, evidence: str) -> ClaimResult:
         )
 
     score, match = ranked[0]
+    if score >= 0.45 and has_opposite_term(claim, match):
+        return ClaimResult(
+            claim=claim,
+            status="contradicted",
+            explanation="The closest evidence contains a word with an opposite meaning to a key term in the claim.",
+            matched_evidence=match,
+        )
     number_pattern = r"\b\d+(?:[.,]\d+)?%?\b"
     claim_numbers = set(re.findall(number_pattern, claim))
     evidence_numbers = set(re.findall(number_pattern, match))
