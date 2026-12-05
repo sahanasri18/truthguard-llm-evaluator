@@ -7,6 +7,8 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
+from app.extractor import extract_claims_with_gemini, split_claims_rule_based
+
 app = FastAPI(title="TruthGuard API", description="Evidence-grounded checking of AI-generated answers.", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
@@ -36,6 +38,50 @@ class VerifyResponse(BaseModel):
     contradicted: int
     unverified: int
     scope_note: str
+    extraction_method: Literal["gemini", "rule_based_fallback"]
+    claims: list[ClaimResult]
+
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field, field_validator
+
+from app.extractor import extract_claims_with_gemini, split_claims_rule_based
+
+app = FastAPI(title="TruthGuard API", description="Evidence-grounded checking of AI-generated answers.", version="0.1.0")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+Status = Literal["supported", "contradicted", "unverified"]
+
+class VerifyRequest(BaseModel):
+    answer: str = Field(min_length=10, max_length=12000)
+    evidence: str = Field(min_length=10, max_length=20000)
+
+    @field_validator("answer", "evidence")
+    @classmethod
+    def strip_and_require_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 10:
+            raise ValueError("Please provide at least 10 non-space characters.")
+        return cleaned
+
+class ClaimResult(BaseModel):
+    claim: str
+    status: Status
+    explanation: str
+    matched_evidence: str | None = None
+
+class VerifyResponse(BaseModel):
+    total_claims: int
+    supported: int
+    contradicted: int
+    unverified: int
+    scope_note: str
+    extraction_method: Literal["gemini", "rule_based_fallback"]
     claims: list[ClaimResult]
 
 def split_claims(answer: str) -> list[str]:
@@ -72,7 +118,13 @@ def health() -> dict[str, str]:
 
 @app.post("/api/verify", response_model=VerifyResponse)
 def verify(request: VerifyRequest) -> VerifyResponse:
-    claims = split_claims(request.answer) or [request.answer]
+    extracted = extract_claims_with_gemini(request.answer)
+    if extracted:
+        claims = extracted
+        extraction_method = "gemini"
+    else:
+        claims = split_claims_rule_based(request.answer)
+        extraction_method = "rule_based_fallback"
     results = [check_claim(claim, request.evidence) for claim in claims]
     counts = {status: sum(item.status == status for item in results) for status in ("supported", "contradicted", "unverified")}
-    return VerifyResponse(total_claims=len(results), supported=counts["supported"], contradicted=counts["contradicted"], unverified=counts["unverified"], scope_note="Results apply only to the reference text you supplied. Similar wording is a screening signal, not proof of truth.", claims=results)
+    return VerifyResponse(total_claims=len(results), supported=counts["supported"], contradicted=counts["contradicted"], unverified=counts["unverified"], scope_note="Results apply only to the reference text you supplied. Similar wording is a screening signal, not proof of truth.", extraction_method=extraction_method, claims=results)
