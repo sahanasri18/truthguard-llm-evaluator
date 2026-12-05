@@ -94,3 +94,8 @@ def test_ai_evidence_review_is_used_when_valid(monkeypatch):
     body = response.json()
     assert body["verification_method"] == "gemini_evidence_review"
     assert body["claims"][0]["matched_evidence"] == "The service is available today."
+
+
+def test_opposite_meaning_terms_are_contradicted():
+    result = check_claim("The Earth is flat.", "The Earth is round.")
+    assert result.status == "contradicted"
