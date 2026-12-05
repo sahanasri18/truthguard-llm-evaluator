@@ -103,6 +103,16 @@ def check_claim(claim: str, evidence: str) -> ClaimResult:
     if not ranked or ranked[0][0] < 0.45:
         return ClaimResult(claim=claim, status="unverified", explanation="No sufficiently similar evidence sentence was found. This is not proof that the claim is false.")
     score, match = ranked[0]
+    claim_numbers = set(re.findall(r"\b\d+(?:[.,]\d+)?%?\b", claim))
+    evidence_numbers = set(re.findall(r"\b\d+(?:[.,]\d+)?%?\b", match))
+    non_numeric_overlap = overlap_score(
+        re.sub(r"\b\d+(?:[.,]\d+)?%?\b", "", claim),
+        re.sub(r"\b\d+(?:[.,]\d+)?%?\b", "", match),
+    )
+    if claim_numbers and not evidence_numbers:
+        return ClaimResult(claim=claim, status="unverified", explanation="The claim contains a number, but the matched evidence does not. Numeric details cannot be checked from this passage.", matched_evidence=match)
+    if claim_numbers and evidence_numbers and not claim_numbers.issubset(evidence_numbers) and non_numeric_overlap >= 0.5:
+        return ClaimResult(claim=claim, status="contradicted", explanation="The closest evidence contains a different numeric value from the claim.", matched_evidence=match)
     negation = r"\b(not|never|no|cannot|can't|doesn't|isn't|aren't)\b"
     claim_negated = bool(re.search(negation, claim, re.I))
     evidence_negated = bool(re.search(negation, match, re.I))
