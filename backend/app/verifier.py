@@ -6,10 +6,9 @@ import re
 
 import httpx
 
-from app.main_types import ClaimDecision
 
 
-def verify_with_gemini(claims: list[str], evidence: str) -> list[ClaimDecision] | None:
+def verify_with_gemini(claims: list[str], evidence: str) -> list[dict[str, str | None]] | None:
     """Ask Gemini to compare claims with supplied evidence; require exact evidence quotes."""
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
@@ -77,7 +76,7 @@ def verify_with_gemini(claims: list[str], evidence: str) -> list[ClaimDecision] 
             return None
 
         normalized_evidence = re.sub(r"\s+", " ", evidence)
-        by_claim: dict[str, ClaimDecision] = {}
+        by_claim: dict[str, dict[str, str | None]] = {}
         for item in decisions:
             if not isinstance(item, dict):
                 return None
