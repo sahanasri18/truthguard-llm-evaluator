@@ -4,16 +4,16 @@
 
 TruthGuard splits an answer into checkable claims and compares each claim with reference text supplied by the user. Each claim receives one of three outcomes:
 
-- **Supported** — the supplied text has a strong lexical match.
-- **Contradicted** — a strong lexical match has a simple negation conflict.
-- **Unverified** — the supplied text is insufficient or the match is weak.
+- **Supported** — the supplied evidence supports the claim.
+- **Contradicted** — the supplied evidence conflicts with the claim.
+- **Unverified** — the supplied evidence is insufficient to decide.
 
-> These labels describe consistency with the supplied text, not universal truth. The current matching method is a basic lexical baseline, not semantic fact verification. Gemini can extract exact claim excerpts and review them against the supplied evidence. Its verdict is still a model judgement, not a guarantee. Every non-unverified AI decision must include an exact evidence quote. If the model response cannot be validated, the system falls back to the documented lexical baseline.
+> These labels describe consistency with the supplied evidence, not universal truth. Gemini can extract exact claim excerpts and review them against the supplied evidence. Its verdict is still a model judgement, not a guarantee. Every non-unverified AI decision must include an exact evidence quote. If the model response cannot be validated, the system falls back to the documented lexical baseline.
 
 ## Phase status
 
 <details>
-<summary>Phase 1 — Foundation (implemented in repository)</summary>
+<summary>Phase 1 — Foundation (implemented)</summary>
 
 - FastAPI endpoint and input validation
 - React + TypeScript interface
@@ -24,34 +24,42 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 </details>
 
 <details>
-<summary>Phase 2 — Claim extraction (implemented in repository)</summary>
+<summary>Phase 2 — Claim extraction (implemented)</summary>
 
 - Optional Gemini structured extraction when `GEMINI_API_KEY` is configured
 - Claims must be exact excerpts from the supplied answer; invalid model output is rejected
 - Rule-based fallback works without an API key or when the provider fails
-- Extraction mode is included in the report
+- Extraction method is included in the report
 
 </details>
 
 <details>
-<summary>Phase 3 — Evidence verification (implemented in repository)</summary>
+<summary>Phase 3 — Evidence verification (implemented)</summary>
 
-- Optional Gemini evidence review compares all extracted claims against the supplied reference text
+- Optional Gemini evidence review compares all extracted claims against supplied reference text
 - Each AI decision must include an exact evidence quote; invalid or incomplete responses are rejected
-- If the AI review is unavailable or fails validation, the rule-based baseline runs instead
-- The fallback checks numeric mismatches and a small set of negation patterns
+- If AI review is unavailable or fails validation, the rule-based baseline runs instead
+- The fallback checks numeric mismatches, common opposite terms, and a small set of negation patterns
 - The report identifies which verification method was used
 
 </details>
 
-<details>\n<summary>Phase 4 — Quality and delivery (implemented in repository)</summary>\n\n- Backend regression tests for known support, contradiction, and unverified cases\n- GitHub Actions checks backend tests and the production frontend build\n- After checks pass on `main`, CI launches the app in a browser and commits real screenshots\n- Evaluation limits and known failure cases are documented\n\n</details>
+<details>
+<summary>Phase 4 — Quality and delivery (implemented)</summary>
+
+- Backend regression tests for known support, contradiction, and unverified cases
+- GitHub Actions checks backend tests and the production frontend build
+- After checks pass on `main`, CI launches the app in a browser and commits real screenshots
+- Evaluation limits and known failure cases are documented
+
+</details>
 
 ## Technology
 
 - Frontend: React, TypeScript, Vite
 - Backend: Python, FastAPI, Pydantic
-- Tests: Pytest
-- Storage: SQLite only if a useful history requirement is confirmed; not part of the current foundation
+- Optional model: Gemini API
+- Tests: Pytest and GitHub Actions
 
 ## Run locally
 
@@ -60,10 +68,18 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 ```bash
 cd backend
 python -m pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+API health check: `http://localhost:8000/health`
+
+To enable optional Gemini extraction and evidence review, copy `backend/.env.example` to `backend/.env`, add your API key, then run:
+
+```bash
 uvicorn app.main:app --reload --env-file .env
 ```
 
-API health check: `http://localhost:8000/health`\n\nOptional Gemini extraction: copy `backend/.env.example` to `backend/.env`, add a Gemini API key, then start the API with the `--env-file .env` command above. Without a key, the rule-based extractor and verifier remain available.
+Without a key, the rule-based extractor and verifier remain available.
 
 ### Frontend
 
@@ -79,6 +95,10 @@ Open the local Vite URL printed in the terminal. The frontend expects the API at
 
 ## Visual overview
 
-![TruthGuard claim-checking workflow](docs/workflow.svg)\n\n![Illustrative verification report](docs/sample-report.svg)\n\nThe report graphic is an illustration of the three result types, not a screenshot from a running app.
+![TruthGuard claim-checking workflow](docs/workflow.svg)
 
-See [architecture notes](docs/architecture.md) for the system flow and known limitations. GitHub Actions runs the app, checks the three sample outcomes, and commits real browser screenshots to `screenshots/` after the backend tests and frontend build pass. The SVG report below is an illustration, not an application screenshot.
+![Illustrative verification report](docs/sample-report.svg)
+
+The report graphic is an illustration, not an application screenshot. Real browser screenshots are stored in `screenshots/` and are generated by GitHub Actions after the tests and frontend build pass.
+
+See [architecture notes](docs/architecture.md), [verification method](docs/verification-method.md), and [evaluation notes](docs/evaluation.md) for details and limitations.
