@@ -1,0 +1,78 @@
+from __future__ import annotations
+
+import re
+from typing import Literal
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field, field_validator
+
+app = FastAPI(title="TruthGuard API", description="Evidence-grounded checking of AI-generated answers.", version="0.1.0")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+
+Status = Literal["supported", "contradicted", "unverified"]
+
+class VerifyRequest(BaseModel):
+    answer: str = Field(min_length=10, max_length=12000)
+    evidence: str = Field(min_length=10, max_length=20000)
+
+    @field_validator("answer", "evidence")
+    @classmethod
+    def strip_and_require_text(cls, value: str) -> str:
+        cleaned = value.strip()
+        if len(cleaned) < 10:
+            raise ValueError("Please provide at least 10 non-space characters.")
+        return cleaned
+
+class ClaimResult(BaseModel):
+    claim: str
+    status: Status
+    explanation: str
+    matched_evidence: str | None = None
+
+class VerifyResponse(BaseModel):
+    total_claims: int
+    supported: int
+    contradicted: int
+    unverified: int
+    scope_note: str
+    claims: list[ClaimResult]
+
+def split_claims(answer: str) -> list[str]:
+    parts = re.split(r"(?<=[.!?])\s+|\n+", answer.strip())
+    return [part.strip(" -•\t") for part in parts if len(part.strip()) >= 12]
+
+def terms(text: str) -> set[str]:
+    return {token.lower() for token in re.findall(r"[A-Za-z0-9]+", text) if len(token) > 2}
+
+def overlap_score(claim: str, sentence: str) -> float:
+    claim_terms, evidence_terms = terms(claim), terms(sentence)
+    if not claim_terms or not evidence_terms:
+        return 0.0
+    return len(claim_terms & evidence_terms) / len(claim_terms)
+
+def check_claim(claim: str, evidence: str) -> ClaimResult:
+    passages = [item.strip() for item in re.split(r"(?<=[.!?])\s+|\n+", evidence) if item.strip()]
+    ranked = sorted(((overlap_score(claim, item), item) for item in passages), key=lambda pair: pair[0], reverse=True)
+    if not ranked or ranked[0][0] < 0.45:
+        return ClaimResult(claim=claim, status="unverified", explanation="No sufficiently similar evidence sentence was found. This is not proof that the claim is false.")
+    score, match = ranked[0]
+    negation = r"\b(not|never|no|cannot|can't|doesn't|isn't|aren't)\b"
+    claim_negated = bool(re.search(negation, claim, re.I))
+    evidence_negated = bool(re.search(negation, match, re.I))
+    if score >= 0.6 and claim_negated != evidence_negated:
+        return ClaimResult(claim=claim, status="contradicted", explanation="The closest evidence has strong term overlap but expresses an opposite negation.", matched_evidence=match)
+    if score >= 0.6:
+        return ClaimResult(claim=claim, status="supported", explanation="The closest evidence shares key terms with this claim. Review wording and context before relying on it.", matched_evidence=match)
+    return ClaimResult(claim=claim, status="unverified", explanation="Some terms overlap, but the match is too weak for a reliable decision.", matched_evidence=match)
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok", "service": "truthguard-api"}
+
+@app.post("/api/verify", response_model=VerifyResponse)
+def verify(request: VerifyRequest) -> VerifyResponse:
+    claims = split_claims(request.answer) or [request.answer]
+    results = [check_claim(claim, request.evidence) for claim in claims]
+    counts = {status: sum(item.status == status for item in results) for status in ("supported", "contradicted", "unverified")}
+    return VerifyResponse(total_claims=len(results), supported=counts["supported"], contradicted=counts["contradicted"], unverified=counts["unverified"], scope_note="Results apply only to the reference text you supplied. Similar wording is a screening signal, not proof of truth.", claims=results)
