@@ -1,0 +1,21 @@
+import { useState } from "react";
+import { ShieldCheck, ArrowRight, FileCheck2, AlertTriangle, CircleHelp, Loader2 } from "lucide-react";
+type Claim={claim:string;status:"supported"|"contradicted"|"unverified";explanation:string;matched_evidence:string|null};
+type Report={total_claims:number;supported:number;contradicted:number;unverified:number;scope_note:string;claims:Claim[]};
+const API=import.meta.env.VITE_API_URL||"http://localhost:8000";
+export default function App(){
+ const [answer,setAnswer]=useState(""); const [evidence,setEvidence]=useState(""); const [report,setReport]=useState<Report|null>(null); const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
+ async function verify(){setError("");setReport(null);setLoading(true);try{const response=await fetch(`${API}/api/verify`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({answer,evidence})});const data=await response.json();if(!response.ok){const detail=Array.isArray(data.detail)?data.detail.map((x:{msg:string})=>x.msg).join(" "):data.detail;throw new Error(detail||"Verification request failed.");}setReport(data);}catch(e){setError(e instanceof Error?e.message:"Could not reach the TruthGuard API.");}finally{setLoading(false);}}
+ return <main className="shell">
+ <nav className="topbar"><a className="brand" href="#"><span className="brand-icon"><ShieldCheck size={20}/></span>truthguard</a><span className="top-label">EVIDENCE-BASED AI CHECKING</span></nav>
+ <section className="hero"><div className="eyebrow"><span/>A second look at AI answers</div><h1>Don't just trust the answer.<br/><em>Check the evidence.</em></h1><p className="hero-copy">Paste an AI-generated answer and the reference text you trust. TruthGuard checks each claim against the evidence you provide.</p></section>
+ <section className="workspace"><div className="section-heading"><div><span className="step">01</span><h2>Provide the information</h2></div><span className="hint">Both fields are required</span></div>
+ <div className="input-grid"><label className="field"><span className="field-title"><FileCheck2 size={16}/>AI-generated answer</span><textarea value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Paste the answer you want to verify..."/><span className="field-foot">The statements that need checking</span></label>
+ <label className="field"><span className="field-title"><ShieldCheck size={16}/>Reference evidence</span><textarea value={evidence} onChange={e=>setEvidence(e.target.value)} placeholder="Paste trusted source text, notes, or documentation..."/><span className="field-foot">The information TruthGuard will compare against</span></label></div>
+ <div className="actions"><p>TruthGuard evaluates only the evidence supplied here.</p><button onClick={verify} disabled={loading||answer.trim().length<10||evidence.trim().length<10}>{loading?<><Loader2 className="spin" size={16}/>Checking...</>:<>Check claims<ArrowRight size={16}/></>}</button></div>{error&&<div className="error"><AlertTriangle size={17}/>{error}</div>}</section>
+ {report&&<section className="report"><div className="section-heading"><div><span className="step">02</span><h2>Verification report</h2></div><span className="hint">{report.total_claims} claim(s) reviewed</span></div>
+ <div className="stats"><div className="stat supported"><strong>{report.supported}</strong><span>Supported</span></div><div className="stat contradicted"><strong>{report.contradicted}</strong><span>Contradicted</span></div><div className="stat unverified"><strong>{report.unverified}</strong><span>Unverified</span></div></div>
+ <div className="claim-list">{report.claims.map((claim,index)=><article className="claim" key={index}><div className="claim-top"><span className={`status ${claim.status}`}>{claim.status}</span><span className="claim-number">CLAIM {String(index+1).padStart(2,"0")}</span></div><h3>{claim.claim}</h3><p>{claim.explanation}</p>{claim.matched_evidence&&<blockquote><b>Matched evidence</b>{claim.matched_evidence}</blockquote>}</article>)}</div>
+ <div className="scope"><CircleHelp size={18}/><p><b>Read this carefully</b>{report.scope_note}</p></div></section>}
+ <footer><span>TRUTHGUARD · EARLY BUILD</span><span>Evidence first. Certainty only when justified.</span></footer></main>;
+}
