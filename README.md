@@ -8,7 +8,7 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 - **Contradicted** — a strong lexical match has a simple negation conflict.
 - **Unverified** — the supplied text is insufficient or the match is weak.
 
-> These labels describe consistency with the supplied text, not universal truth. The current matching method is a basic lexical baseline, not semantic fact verification.
+> These labels describe consistency with the supplied text, not universal truth. The current matching method is a basic lexical baseline, not semantic fact verification. Gemini is used only to extract exact claim excerpts; it does not decide whether claims are true.
 
 ## Phase status
 
@@ -23,7 +23,7 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 
 </details>
 
-2. **Phase 2 — Claim extraction:** improve claim segmentation and add optional structured AI extraction with a deterministic fallback.
+<details>\n<summary>Phase 2 — Claim extraction (implemented in repository)</summary>\n\n- Optional Gemini structured extraction when `GEMINI_API_KEY` is configured\n- Claims must be exact excerpts from the supplied answer; invalid model output is rejected\n- Rule-based fallback works without an API key or when the provider fails\n- Extraction mode is included in the report\n\n</details>\n\n3. **Phase 3 — Evidence verification:** improve evidence matching, contradiction handling, and traceable explanations.
 3. **Phase 3 — Evidence verification:** improve evidence matching, contradiction handling, and traceable explanations.
 4. **Phase 4 — Quality and delivery:** run tests, evaluate known examples, fix defects, document limitations, and capture real application screenshots.
 
@@ -44,7 +44,7 @@ python -m pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-API health check: `http://localhost:8000/health`
+API health check: `http://localhost:8000/health`\n\nOptional Gemini extraction: copy `backend/.env.example` to `backend/.env`, add a Gemini API key, and export the variables before starting the API. Without a key, the rule-based extractor remains available.
 
 ### Frontend
 
