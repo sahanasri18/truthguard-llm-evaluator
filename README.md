@@ -2,37 +2,64 @@
 
 **Evidence-grounded checking for AI-generated answers.**
 
-TruthGuard breaks an answer into checkable claims and compares each claim with reference text supplied by the user. It reports each claim as:
+TruthGuard splits an answer into checkable claims and compares each claim with reference text supplied by the user. Each claim receives one of three outcomes:
 
-- **Supported** — the supplied evidence supports the claim.
-- **Contradicted** — the supplied evidence conflicts with the claim.
-- **Unverified** — the supplied evidence is not enough to decide.
+- **Supported** — the supplied text has a strong lexical match.
+- **Contradicted** — a strong lexical match has a simple negation conflict.
+- **Unverified** — the supplied text is insufficient or the match is weak.
 
-> TruthGuard checks consistency with the evidence provided. It does not establish universal truth or independently certify a source.
+> These labels describe consistency with the supplied text, not universal truth. The current matching method is a basic lexical baseline, not semantic fact verification.
 
-## Project status
+## Phase status
 
-Phase 1 — foundation is being implemented.
+<details>
+<summary>Phase 1 — Foundation (implemented in repository)</summary>
 
-## Planned stack
+- FastAPI endpoint and input validation
+- React + TypeScript interface
+- Claim splitting and baseline evidence matching
+- Supported / Contradicted / Unverified report
+- Initial backend tests and architecture diagram
 
-- React + TypeScript frontend
-- Python + FastAPI backend
-- SQLite for local history
-- Optional Gemini API for claim extraction, with deterministic fallback
-- Pytest and frontend tests
+</details>
 
-## Four phases
+2. **Phase 2 — Claim extraction:** improve claim segmentation and add optional structured AI extraction with a deterministic fallback.
+3. **Phase 3 — Evidence verification:** improve evidence matching, contradiction handling, and traceable explanations.
+4. **Phase 4 — Quality and delivery:** run tests, evaluate known examples, fix defects, document limitations, and capture real application screenshots.
 
-1. Foundation: API, interface, input validation, and verification workflow.
-2. Claim extraction: structured claim extraction with safe fallback.
-3. Evidence checking: evidence matching and transparent claim labels.
-4. Quality and delivery: tests, evaluation examples, documentation, and screenshots.
+## Technology
 
-## Screenshots
+- Frontend: React, TypeScript, Vite
+- Backend: Python, FastAPI, Pydantic
+- Tests: Pytest
+- Storage: SQLite only if a useful history requirement is confirmed; not part of the current foundation
 
-Application screenshots will be added after the interface is run and checked. Diagrams in `docs/` will explain the workflow and architecture.
+## Run locally
 
-## Local development
+### Backend
 
-Instructions will be added as the implementation lands.
+```bash
+cd backend
+python -m pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+API health check: `http://localhost:8000/health`
+
+### Frontend
+
+In a second terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Open the local Vite URL printed in the terminal. The frontend expects the API at `http://localhost:8000`; set `VITE_API_URL` if the API is hosted elsewhere.
+
+## Visual overview
+
+![TruthGuard claim-checking workflow](docs/workflow.svg)
+
+See [architecture notes](docs/architecture.md) for the system flow and known limitations. Application screenshots will be added only after the interface is actually run and verified.
