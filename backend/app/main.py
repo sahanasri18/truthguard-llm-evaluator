@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator
 
 from app.extractor import extract_claims_with_gemini, split_claims_rule_based
+from app.verifier import verify_with_gemini
 
 app = FastAPI(title="TruthGuard API", description="Evidence-grounded checking of AI-generated answers.", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
@@ -39,6 +40,7 @@ class VerifyResponse(BaseModel):
     unverified: int
     scope_note: str
     extraction_method: Literal["gemini", "rule_based_fallback"]
+    verification_method: Literal["gemini_evidence_review", "rule_based_baseline"]
     claims: list[ClaimResult]
 
 from __future__ import annotations
@@ -135,6 +137,12 @@ def verify(request: VerifyRequest) -> VerifyResponse:
     else:
         claims = split_claims_rule_based(request.answer)
         extraction_method = "rule_based_fallback"
-    results = [check_claim(claim, request.evidence) for claim in claims]
+    ai_results = verify_with_gemini(claims, request.evidence)
+    if ai_results:
+        results = [ClaimResult(**item) for item in ai_results]
+        verification_method = "gemini_evidence_review"
+    else:
+        results = [check_claim(claim, request.evidence) for claim in claims]
+        verification_method = "rule_based_baseline"
     counts = {status: sum(item.status == status for item in results) for status in ("supported", "contradicted", "unverified")}
-    return VerifyResponse(total_claims=len(results), supported=counts["supported"], contradicted=counts["contradicted"], unverified=counts["unverified"], scope_note="Results apply only to the reference text you supplied. Similar wording is a screening signal, not proof of truth.", extraction_method=extraction_method, claims=results)
+    return VerifyResponse(total_claims=len(results), supported=counts["supported"], contradicted=counts["contradicted"], unverified=counts["unverified"], scope_note="Results apply only to the reference text you supplied. Similar wording is a screening signal, not proof of truth.", extraction_method=extraction_method, verification_method=verification_method, claims=results)
