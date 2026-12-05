@@ -23,7 +23,16 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 
 </details>
 
-<details>\n<summary>Phase 2 — Claim extraction (implemented in repository)</summary>\n\n- Optional Gemini structured extraction when `GEMINI_API_KEY` is configured\n- Claims must be exact excerpts from the supplied answer; invalid model output is rejected\n- Rule-based fallback works without an API key or when the provider fails\n- Extraction mode is included in the report\n\n</details>\n\n3. **Phase 3 — Evidence verification:** improve evidence matching, contradiction handling, and traceable explanations.
+<details>
+<summary>Phase 2 — Claim extraction (implemented in repository)</summary>
+
+- Optional Gemini structured extraction when `GEMINI_API_KEY` is configured
+- Claims must be exact excerpts from the supplied answer; invalid model output is rejected
+- Rule-based fallback works without an API key or when the provider fails
+- Extraction mode is included in the report
+
+</details>
+
 3. **Phase 3 — Evidence verification:** improve evidence matching, contradiction handling, and traceable explanations.
 4. **Phase 4 — Quality and delivery:** run tests, evaluate known examples, fix defects, document limitations, and capture real application screenshots.
 
