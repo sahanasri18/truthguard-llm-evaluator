@@ -79,6 +79,6 @@ Open the local Vite URL printed in the terminal. The frontend expects the API at
 
 ## Visual overview
 
-![TruthGuard claim-checking workflow](docs/workflow.svg)
+![TruthGuard claim-checking workflow](docs/workflow.svg)\n\n![Illustrative verification report](docs/sample-report.svg)\n\nThe report graphic is an illustration of the three result types, not a screenshot from a running app.
 
 See [architecture notes](docs/architecture.md) for the system flow and known limitations. Application screenshots will be added only after the interface is actually run and verified.
