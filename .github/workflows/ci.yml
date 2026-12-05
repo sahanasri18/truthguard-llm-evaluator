@@ -39,6 +39,9 @@ jobs:
 
   capture-screenshots:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    concurrency:
+      group: truthguard-screenshot-publish
+      cancel-in-progress: false
     needs: [backend-tests, frontend-build]
     runs-on: ubuntu-latest
     steps:
@@ -68,6 +71,8 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git reset --hard origin/main
           git add screenshots/home.png screenshots/verification-report.png
           if ! git diff --cached --quiet; then
             git commit -m "docs: add verified application screenshots"
