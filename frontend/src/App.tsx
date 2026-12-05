@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ShieldCheck, ArrowRight, FileCheck2, AlertTriangle, CircleHelp, Loader2 } from "lucide-react";
 type Claim={claim:string;status:"supported"|"contradicted"|"unverified";explanation:string;matched_evidence:string|null};
-type Report={total_claims:number;supported:number;contradicted:number;unverified:number;scope_note:string;claims:Claim[]};
+type Report={total_claims:number;supported:number;contradicted:number;unverified:number;scope_note:string;extraction_method:"gemini"|"rule_based_fallback";claims:Claim[]};
 const API=import.meta.env.VITE_API_URL||"http://localhost:8000";
 export default function App(){
  const [answer,setAnswer]=useState(""); const [evidence,setEvidence]=useState(""); const [report,setReport]=useState<Report|null>(null); const [error,setError]=useState(""); const [loading,setLoading]=useState(false);
@@ -15,7 +15,7 @@ export default function App(){
  <div className="actions"><p>TruthGuard evaluates only the evidence supplied here.</p><button onClick={verify} disabled={loading||answer.trim().length<10||evidence.trim().length<10}>{loading?<><Loader2 className="spin" size={16}/>Checking...</>:<>Check claims<ArrowRight size={16}/></>}</button></div>{error&&<div className="error"><AlertTriangle size={17}/>{error}</div>}</section>
  {report&&<section className="report"><div className="section-heading"><div><span className="step">02</span><h2>Verification report</h2></div><span className="hint">{report.total_claims} claim(s) reviewed</span></div>
  <div className="stats"><div className="stat supported"><strong>{report.supported}</strong><span>Supported</span></div><div className="stat contradicted"><strong>{report.contradicted}</strong><span>Contradicted</span></div><div className="stat unverified"><strong>{report.unverified}</strong><span>Unverified</span></div></div>
- <div className="claim-list">{report.claims.map((claim,index)=><article className="claim" key={index}><div className="claim-top"><span className={`status ${claim.status}`}>{claim.status}</span><span className="claim-number">CLAIM {String(index+1).padStart(2,"0")}</span></div><h3>{claim.claim}</h3><p>{claim.explanation}</p>{claim.matched_evidence&&<blockquote><b>Matched evidence</b>{claim.matched_evidence}</blockquote>}</article>)}</div>
+ <p className="method-note">Claim extraction: {report.extraction_method === "gemini" ? "Gemini structured extraction" : "rule-based fallback"}</p><div className="claim-list">{report.claims.map((claim,index)=><article className="claim" key={index}><div className="claim-top"><span className={`status ${claim.status}`}>{claim.status}</span><span className="claim-number">CLAIM {String(index+1).padStart(2,"0")}</span></div><h3>{claim.claim}</h3><p>{claim.explanation}</p>{claim.matched_evidence&&<blockquote><b>Matched evidence</b>{claim.matched_evidence}</blockquote>}</article>)}</div>
  <div className="scope"><CircleHelp size={18}/><p><b>Read this carefully</b>{report.scope_note}</p></div></section>}
  <footer><span>TRUTHGUARD · EARLY BUILD</span><span>Evidence first. Certainty only when justified.</span></footer></main>;
 }
