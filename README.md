@@ -8,7 +8,7 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 - **Contradicted** — a strong lexical match has a simple negation conflict.
 - **Unverified** — the supplied text is insufficient or the match is weak.
 
-> These labels describe consistency with the supplied text, not universal truth. The current matching method is a basic lexical baseline, not semantic fact verification. Gemini is used only to extract exact claim excerpts; it does not decide whether claims are true.
+> These labels describe consistency with the supplied text, not universal truth. The current matching method is a basic lexical baseline, not semantic fact verification. Gemini can extract exact claim excerpts and review them against the supplied evidence. Its verdict is still a model judgement, not a guarantee. Every non-unverified AI decision must include an exact evidence quote. If the model response cannot be validated, the system falls back to the documented lexical baseline.
 
 ## Phase status
 
@@ -33,7 +33,17 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 
 </details>
 
-3. **Phase 3 — Evidence verification:** improve evidence matching, contradiction handling, and traceable explanations.
+<details>
+<summary>Phase 3 — Evidence verification (implemented in repository)</summary>
+
+- Optional Gemini evidence review compares all extracted claims against the supplied reference text
+- Each AI decision must include an exact evidence quote; invalid or incomplete responses are rejected
+- If the AI review is unavailable or fails validation, the rule-based baseline runs instead
+- The fallback checks numeric mismatches and a small set of negation patterns
+- The report identifies which verification method was used
+
+</details>
+
 4. **Phase 4 — Quality and delivery:** run tests, evaluate known examples, fix defects, document limitations, and capture real application screenshots.
 
 ## Technology
