@@ -98,12 +98,12 @@ def verify_with_gemini(claims: list[str], evidence: str) -> list[dict[str, str |
             else:
                 matched_quote = matched_quote if matched_quote and matched_quote in normalized_evidence else ""
 
-            by_claim[claim] = ClaimDecision(
-                claim=claim,
-                status=status,
-                explanation=reason.strip(),
-                matched_evidence=matched_quote or None,
-            )
+            by_claim[claim] = {
+                "claim": claim,
+                "status": status,
+                "explanation": reason.strip(),
+                "matched_evidence": matched_quote or None,
+            }
         if set(by_claim) != set(claims):
             return None
         return [by_claim[claim] for claim in claims]
