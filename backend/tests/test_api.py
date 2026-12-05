@@ -76,3 +76,21 @@ def test_numeric_conflict_is_not_marked_supported():
 def test_claim_number_without_evidence_number_is_unverified():
     result = check_claim("The service costs $100 per month.", "The service has a monthly cost.")
     assert result.status == "unverified"
+
+
+def test_ai_evidence_review_is_used_when_valid(monkeypatch):
+    monkeypatch.setattr(main, "extract_claims_with_gemini", lambda _: ["The service is available today."])
+    monkeypatch.setattr(main, "verify_with_gemini", lambda claims, evidence: [{
+        "claim": claims[0],
+        "status": "supported",
+        "explanation": "The supplied passage directly states this.",
+        "matched_evidence": "The service is available today."
+    }])
+    response = client.post("/api/verify", json={
+        "answer": "The service is available today.",
+        "evidence": "The service is available today."
+    })
+    assert response.status_code == 200
+    body = response.json()
+    assert body["verification_method"] == "gemini_evidence_review"
+    assert body["claims"][0]["matched_evidence"] == "The service is available today."
