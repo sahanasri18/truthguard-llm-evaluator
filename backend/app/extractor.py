@@ -41,8 +41,8 @@ def extract_claims_with_gemini(answer: str) -> list[str] | None:
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
             "temperature": 0,
-            "response_mime_type": "application/json",
-            "response_schema": {
+            "responseMimeType": "application/json",
+            "responseSchema": {
                 "type": "OBJECT",
                 "properties": {
                     "claims": {
