@@ -44,7 +44,7 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 
 </details>
 
-4. **Phase 4 — Quality and delivery:** run tests, evaluate known examples, fix defects, document limitations, and capture real application screenshots.
+<details>\n<summary>Phase 4 — Quality and delivery (implemented in repository)</summary>\n\n- Backend regression tests for known support, contradiction, and unverified cases\n- GitHub Actions checks backend tests and the production frontend build\n- After checks pass on `main`, CI launches the app in a browser and commits real screenshots\n- Evaluation limits and known failure cases are documented\n\n</details>
 
 ## Technology
 
@@ -81,4 +81,4 @@ Open the local Vite URL printed in the terminal. The frontend expects the API at
 
 ![TruthGuard claim-checking workflow](docs/workflow.svg)\n\n![Illustrative verification report](docs/sample-report.svg)\n\nThe report graphic is an illustration of the three result types, not a screenshot from a running app.
 
-See [architecture notes](docs/architecture.md) for the system flow and known limitations. Application screenshots will be added only after the interface is actually run and verified.
+See [architecture notes](docs/architecture.md) for the system flow and known limitations. GitHub Actions runs the app, checks the three sample outcomes, and commits real browser screenshots to `screenshots/` after the backend tests and frontend build pass. The SVG report below is an illustration, not an application screenshot.
