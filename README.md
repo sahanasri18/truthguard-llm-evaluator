@@ -60,10 +60,10 @@ TruthGuard splits an answer into checkable claims and compares each claim with r
 ```bash
 cd backend
 python -m pip install -r requirements.txt
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --env-file .env
 ```
 
-API health check: `http://localhost:8000/health`\n\nOptional Gemini extraction: copy `backend/.env.example` to `backend/.env`, add a Gemini API key, and export the variables before starting the API. Without a key, the rule-based extractor remains available.
+API health check: `http://localhost:8000/health`\n\nOptional Gemini extraction: copy `backend/.env.example` to `backend/.env`, add a Gemini API key, then start the API with the `--env-file .env` command above. Without a key, the rule-based extractor and verifier remain available.
 
 ### Frontend
 
